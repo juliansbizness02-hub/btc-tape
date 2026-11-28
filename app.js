@@ -1,10 +1,12 @@
-/* Tapeline v2: view-only live round tape + model signals. Public data only. No keys, no orders. */
+/* Tapeline v3: view-only live round tape + model signals. Public data only. No keys, no orders. */
 (function(){
 'use strict';
 const CB_REST='https://api.exchange.coinbase.com',CB_WS='wss://ws-feed.exchange.coinbase.com',KR_WS='wss://ws.kraken.com/v2';
 const GAMMA='https://gamma-api.polymarket.com',CLOB='https://clob.polymarket.com';
 const ASSETS={btc:{sym:'BTC',cb:'BTC-USD',kr:'BTC/USD',dp:2},eth:{sym:'ETH',cb:'ETH-USD',kr:'ETH/USD',dp:2},sol:{sym:'SOL',cb:'SOL-USD',kr:'SOL/USD',dp:3},xrp:{sym:'XRP',cb:'XRP-USD',kr:'XRP/USD',dp:4},
   doge:{sym:'DOGE',cb:'DOGE-USD',kr:'DOGE/USD',dp:5},bnb:{sym:'BNB',cb:'BNB-USD',kr:null,dp:2},hype:{sym:'HYPE',cb:'HYPE-USD',kr:null,dp:3},zec:{sym:'ZEC',cb:'ZEC-USD',kr:'ZEC/USD',dp:2}};
+const COIN={btc:{c:'#f7931a',dim:'rgba(247,147,26,.18)',ink:'#000'},eth:{c:'#7dd3fc',dim:'rgba(125,211,252,.18)',ink:'#000'},sol:{c:'#9945ff',dim:'rgba(153,69,255,.18)',ink:'#fff'},xrp:{c:'#1e6bff',dim:'rgba(30,107,255,.18)',ink:'#fff'},
+  doge:{c:'#facc15',dim:'rgba(250,204,21,.18)',ink:'#000'},bnb:{c:'#ff5a1f',dim:'rgba(255,90,31,.18)',ink:'#fff'},hype:{c:'#00e8a8',dim:'rgba(0,232,168,.18)',ink:'#000'},zec:{c:'#e8c547',dim:'rgba(232,197,71,.18)',ink:'#000'}};
 const TFS=[{k:'5m',len:300,l:'5 MIN',off:0},{k:'15m',len:900,l:'15 MIN',off:0},{k:'1h',len:3600,l:'1 HOUR',off:0},{k:'4h',len:14400,l:'4 HOUR',off:3600}];
 const VIEWS=[{k:'round',l:'Round'},{k:'1m',l:'1m',w:60,fine:2},{k:'5m',l:'5m',w:300,fine:10},{k:'30m',l:'30m',w:1800,fine:60},{k:'24h',l:'24h',w:86400,fine:900}];
 const FINE_ROUND={300:10,900:15,3600:60,14400:60},ZONE={300:30,900:60,3600:300,14400:600};
@@ -28,7 +30,7 @@ function setHtml(id,v){const k=id+'#h';if(cache.get(k)===v)return;cache.set(k,v)
 /* ================= rounds ================= */
 const tfOf=k=>TFS.find(t=>t.k===k);
 const roundStart=(tf,t=nowS())=>Math.floor((t-tf.off)/tf.len)*tf.len+tf.off;
-window.TL={ASSETS,TFS,nowS,roundStart,fmtP,cents,fmtCount,st,setSel:null,D:null};
+window.TL={ASSETS,COIN,TFS,nowS,roundStart,fmtP,cents,fmtCount,st,setSel:null,D:null,rowInd:null,model:null,tfOf:null};
 
 /* ================= data ================= */
 function mkAsset(a){return{a,ticks:[],ids:new Set(),last:null,lastT:0,krLast:null,krT:0,c1:new Map(),c15:new Map(),dayH:null,dayL:null,weekH:null,ready:false,epoch:0,sig:null,sigT:0,seeded:false};}
@@ -195,8 +197,8 @@ const cv={key:'',step:60,t0:0,c:[],ema:[],dirty:true,from:0,round:false,ws:0,we:
 const tfmt=(t,step)=>{const d=new Date(t*1000);const h=String(d.getHours()).padStart(2,'0'),m=String(d.getMinutes()).padStart(2,'0');return step<60?`${h}:${m}:${String(d.getSeconds()).padStart(2,'0')}`:`${h}:${m}`;};
 function initChart(){
   if(!LW){setText('chartMsg','chart library failed to load');return;}
-  chart=LW.createChart(chartEl,{autoSize:true,layout:{background:{type:'solid',color:'#0f141b'},textColor:'#7d8590',fontSize:11},
-    grid:{vertLines:{visible:false},horzLines:{color:'#171d26'}},rightPriceScale:{borderVisible:false,scaleMargins:{top:0.16,bottom:0.14}},
+  chart=LW.createChart(chartEl,{autoSize:true,layout:{background:{type:'solid',color:'#000000'},textColor:'#8b8398',fontSize:11},
+    grid:{vertLines:{visible:false},horzLines:{color:'#141416'}},rightPriceScale:{borderVisible:false,scaleMargins:{top:0.16,bottom:0.14}},
     timeScale:{borderVisible:false,timeVisible:true,secondsVisible:true,rightOffset:0,tickMarkFormatter:t=>tfmt(t,cv.step)},
     localization:{timeFormatter:t=>tfmt(t,cv.step)},handleScroll:false,handleScale:false,crosshair:{mode:0,vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}}});
   const asi=orig=>{const r=orig();if(!extra)return r;if(!r)return{priceRange:{minValue:extra[0],maxValue:extra[1]}};r.priceRange.minValue=Math.min(r.priceRange.minValue,extra[0]);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,extra[1]);return r;};
@@ -243,6 +245,7 @@ function rebuild(){
   let e=null;cv.ema=cv.c.map(c=>e=(e==null?c.close:c.close*EMA_K+e*(1-EMA_K)));
   cv.line=lineFor(v.tf,A);
   lineS.applyOptions({baseValue:{type:'price',price:cv.line||A.last}});
+  emaS.applyOptions({color:COIN[st.asset].c});
   if(st.tg.candles){candleS.setData(cv.c);lineS.setData([]);}else{candleS.setData([]);lineS.setData(cv.c.map(c=>({time:c.time,value:c.close})));}
   emaS.setData(cv.c.map((c,i)=>({time:c.time,value:cv.ema[i]})));
   cv.from=cv.c.length;cv.pending=false;setRange();setMarkers();
@@ -331,7 +334,7 @@ function drawOverlay(){
       let ty=yy+(out?0:-9);if(used.some(u=>Math.abs(u-ty)<13))ty+=out>0?-14:14;used.push(ty);
       c.font='600 10px -apple-system,sans-serif';c.fillStyle=L.col;c.textAlign='left';c.textBaseline='middle';c.fillText((out<0?'▲ ':out>0?'▼ ':'')+L.l+' '+fmtP(L.p,dp>3?dp:0),out>0?58:6,ty);});}
   if(line){const y=Y(line);if(y!=null){const yy=clamp(y,9,plotH-9);c.strokeStyle='rgba(240,246,252,.85)';c.lineWidth=1.2;c.setLineDash([6,5]);c.beginPath();c.moveTo(0,yy);c.lineTo(plotW,yy);c.stroke();c.setLineDash([]);c.lineWidth=1;
-    pill(plotW-3,yy,'TO BEAT '+fmtP(line,dp),'#f0f6fc','#0d1117','right');}
+    pill(plotW-3,yy,'TO BEAT '+fmtP(line,dp),COIN[st.asset].c,COIN[st.asset].ink,'right');}
     lo=Math.min(lo,line);hi=Math.max(hi,line);}
   c.restore();
   if(isFinite(lo)&&isFinite(hi)){
@@ -421,14 +424,24 @@ function renderLog(){
 
 /* ================= UI ================= */
 const gC=238.8;
+function paintCoin(){
+  const c=COIN[st.asset]||COIN.btc,r=document.documentElement;
+  r.style.setProperty('--coin',c.c);r.style.setProperty('--coin-dim',c.dim);r.style.setProperty('--coin-ink',c.ink);r.dataset.asset=st.asset;
+}
+function buildLegend(){
+  const el=$('legend');if(!el)return;el.hidden=false;el.innerHTML='';
+  for(const k in COIN){const s=document.createElement('span');s.innerHTML=`<i style="background:${COIN[k].c};color:${COIN[k].c}"></i>${ASSETS[k].sym}`;el.appendChild(s);}
+}
 function buildSelectors(){
   const ac=$('assets');ac.innerHTML='';
   for(const k in ASSETS){const b=document.createElement('button');b.textContent=ASSETS[k].sym;b.dataset.k=k;b.onclick=()=>setSel(k,st.tf);ac.appendChild(b);}
+  buildLegend();
   const tc=$('tfs');tc.innerHTML='';TFS.forEach(t=>{const b=document.createElement('button');b.textContent=t.l;b.dataset.k=t.k;b.onclick=()=>setSel(st.asset,t.k);tc.appendChild(b);});
   const vc=$('views');VIEWS.forEach(v=>{const b=document.createElement('button');b.textContent=v.l;b.dataset.k=v.k;b.onclick=()=>{st.view=v.k;store.set('view',v.k);syncUI();cv.dirty=true;};vc.appendChild(b);});
   document.querySelectorAll('#toggles button').forEach(b=>b.onclick=()=>{const k=b.dataset.t;st.tg[k]=!st.tg[k];store.set('tg',st.tg);syncUI();if(k==='candles')cv.dirty=true;if(k==='sigs')setMarkers();drawOverlay();});
 }
 function syncUI(){
+  paintCoin();
   $('assets').querySelectorAll('button').forEach(b=>b.classList.toggle('act',b.dataset.k===st.asset));
   $('tfs').querySelectorAll('button').forEach(b=>b.classList.toggle('act',b.dataset.k===st.tf));
   $('views').querySelectorAll('button').forEach(b=>b.classList.toggle('act',b.dataset.k===st.view));
@@ -458,12 +471,39 @@ function header(){
   setText('pUp','UP '+cents(o.upAsk));setText('pDn','DOWN '+cents(o.downAsk));$('pUp').href=$('pDn').href=o.link;
   setHtml('oSrc',o.ok?`<b class="pm">Polymarket live</b> · model says ${Math.round(m.up*100)}% up`:`<b class="md">Model odds</b> · ${o.why}`);
 }
+function currentInd(){
+  const s=sig.cur||{call:'WAIT'},pos=openPos();
+  if(s.call==='UP'||s.call==='DOWN')return{mode:'buy',side:s.call,edge:s.edge,label:'BUY '+s.call};
+  if(pos&&!pos.exitT)return{mode:'sell',side:pos.side,edge:s.edge,label:'SELL'};
+  return{mode:'wait',side:null,edge:s.edge,label:'WAIT'};
+}
+function rowInd(r){
+  if(!r||r.yn||r.kind==='abv')return{mode:'dash',label:'—'};
+  const key=String(r.asset||'').toLowerCase();if(key!==st.asset)return{mode:'dash',label:'—'};
+  const tfk=r.chart||r.kind;if(tfk===st.tf)return currentInd();
+  const tf=tfOf(tfk);if(!tf||!D[key]||!D[key].ready)return{mode:'dash',label:'—'};
+  const m=model(tf,D[key]);if(!m||r.up==null)return{mode:'dash',label:'—'};
+  const eU=m.up-r.up,eD=(1-m.up)-(r.dn!=null?r.dn:1-r.up),edge=Math.max(eU,eD),side=eU>=eD?'UP':'DOWN';
+  if(edge>=0.05)return{mode:'buy',side,edge,label:'BUY '+side};
+  return{mode:'wait',edge,label:'WAIT'};
+}
+function paintInd(){
+  const i=currentInd(),o=oddsNow(lastM);
+  setCls('indBuy','indBtn buy'+(i.mode==='buy'?' on':''));
+  setCls('indWait','indBtn wait'+(i.mode==='wait'?' on':''));
+  setCls('indSell','indBtn sell'+(i.mode==='sell'?' on':''));
+  setText('indBuy',i.mode==='buy'?i.label:'BUY');
+  setText('indEdge',i.edge!=null?(i.edge>=0?'+':'−')+Math.abs(Math.round(i.edge*100))+'¢ edge':'edge —');
+  if(o&&o.link)$('indBuy').href=o.link;
+  $('indBuy').title='Opens the market page. Indicator only — Tapeline never places orders.';
+}
 function signalUI(){
   const m=lastM,o=oddsNow(m);signalStep(m,o);const s=sig.cur||{call:'WAIT',why:''};
   const call=s.call==='UP'?'BUY UP':s.call==='DOWN'?'BUY DOWN':'WAIT';
   setText('sigCall',call);setCls('sigCall','call '+(s.call==='UP'?'up':s.call==='DOWN'?'dn':'wait'));
   setText('sigEdge',s.edge!=null?(s.edge>=0?'+':'−')+Math.abs(Math.round(s.edge*100))+'¢':'—');setText('sigConf',s.conf!=null?s.conf+'%':'—');
   const pos=openPos();setText('sigWhy',s.why+(pos?` Open: ${pos.side} @ ${cents(pos.ask)}.`:''));
+  paintInd();
   const f=m&&m.flow;if(f&&f.pct!=null){const b=Math.round(f.pct*100);$('pBuy').style.width=b+'%';$('pSell').style.width=(100-b)+'%';
     setText('pLbl',(b>=70?'strong buying':b>=57?'buying':b>43?'balanced':b>30?'selling':'strong selling')+' · '+b+'% buyers');setCls('pLbl',b>=57?'g':b<=43?'r':'');}
   else setText('pLbl','no recent trades');
@@ -497,6 +537,7 @@ async function boot(){
   connectCB();connectKR();activate(st.asset);pollOdds();
   setInterval(()=>{if(!document.hidden)pollOdds();},4000);
   startLoop();
+  TL.rowInd=rowInd;TL.currentInd=currentInd;TL.model=model;TL.tfOf=tfOf;
   window.__tape={D,st,cv,fireAlert,get odds(){return odds;},sigLog,get sig(){return sig;},get chart(){return chart;},get lineS(){return lineS;},get candleS(){return candleS;},get M(){return lastM;}};
   // lazy-load the markets list after first paint
   const lazy=()=>{const s=document.createElement('script');s.src='markets.js';document.body.appendChild(s);};

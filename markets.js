@@ -73,7 +73,7 @@ async function refreshKalshi(){
     (d.markets||[]).forEach(k=>{if(k.ct<now()-30)return;const a=k.a.toLowerCase(),id='ka:'+k.t;keep.add(id);
       const up=k.k==='15m';const dp=k.strike<10?(k.strike<1?4:3):(k.strike<1000?2:0);
       rows.set(id,{id,src:'ka',asset:a,kind:up?'15m':'abv',title:up?'15 min up / down':'above '+TL.fmtP(k.strike,dp),sub:up?'target '+TL.fmtP(k.strike,dp):'',strike:k.strike,
-        up:k.ya,dn:k.na,endT:k.ct,link:'https://kalshi.com/markets/'+String(k.s).toLowerCase(),yn:!up});});
+        up:k.ya,dn:k.na,endT:k.ct,link:'https://kalshi.com/markets/'+String(k.s).toLowerCase(),yn:!up,chart:up?'15m':undefined});});
     for(const [id,r] of rows)if(r.src==='ka'&&!keep.has(id))rows.delete(id);
   }catch(e){kOk=false;}
 }
@@ -86,20 +86,27 @@ function visibleRows(){
   list.sort((a,b)=>ai(a)-ai(b)||symOf(a.asset).localeCompare(symOf(b.asset))||KORDER[a.kind]-KORDER[b.kind]||(a.src<b.src?1:a.src>b.src?-1:0)||(a.strike||0)-(b.strike||0));
   return list;
 }
+function coinOf(asset){const k=String(asset||'').toLowerCase();return (TL.COIN&&TL.COIN[k])||{c:'#8b8398',dim:'rgba(139,131,152,.18)',ink:'#fff'};}
 function mkEl(r){
   const a=document.createElement('a');a.className='mrow';a.target='_blank';a.rel='noopener';a.href=r.link;
-  const sym=symOf(r.asset);
-  a.innerHTML=`<span class="ab ${AORDER.includes(sym)?sym:'oth'}">${sym}</span><div class="mt"><b></b><small><span class="src ${r.src==='pm'?'pm':'ka'}">${r.src==='pm'?'POLY':'KALSHI'}</span><span class="sm"></span></small></div><div class="mp"><div><span class="pl2 u"></span><span class="pl2 d"></span></div><span class="tl"></span></div>`;
+  const sym=symOf(r.asset),col=coinOf(r.asset);
+  a.style.setProperty('--c',col.c);a.style.setProperty('--cdim',col.dim);
+  a.innerHTML=`<span class="ab${sym==='BNB'?' bnb':''}">${sym}</span><div class="mt"><b></b><small><span class="src ${r.src==='pm'?'pm':'ka'}">${r.src==='pm'?'POLY':'KALSHI'}</span><span class="sm"></span><span class="mind dash">—</span></small></div><div class="mp"><div><span class="pl2 u"></span><span class="pl2 d"></span></div><span class="tl"></span></div>`;
   const ab=a.firstChild;
   if(r.chart&&TL.ASSETS[r.asset]){ab.title='Open chart';ab.style.cursor='pointer';ab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();TL.setSel(r.asset,r.chart);});}
-  a._r={b:a.querySelector('b'),sm:a.querySelector('.sm'),u:a.querySelector('.pl2.u'),d:a.querySelector('.pl2.d'),tl:a.querySelector('.tl')};
+  a._r={b:a.querySelector('b'),sm:a.querySelector('.sm'),u:a.querySelector('.pl2.u'),d:a.querySelector('.pl2.d'),tl:a.querySelector('.tl'),mind:a.querySelector('.mind')};
   return a;
 }
 function setT(el,k,v){if(el['_'+k]!==v){el['_'+k]=v;el.textContent=v;}}
 function updateEl(a,r){const x=a._r,t=now();a.href=r.link;
   setT(x.b,'t',r.title);
   setT(x.sm,'t',r.sub||('ends '+new Date(r.endT*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})));
-  setT(x.u,'t',(r.yn?'Y ':'▲ ')+TL.cents(r.up));setT(x.d,'t',(r.yn?'N ':'▼ ')+TL.cents(r.dn));setT(x.tl,'t',tlFmt(r.endT-t));}
+  setT(x.u,'t',(r.yn?'Y ':'▲ ')+TL.cents(r.up));setT(x.d,'t',(r.yn?'N ':'▼ ')+TL.cents(r.dn));setT(x.tl,'t',tlFmt(r.endT-t));
+  const ind=TL.rowInd?TL.rowInd(r):{mode:'dash',label:'—'};
+  const cls='mind '+ind.mode,lab=ind.mode==='buy'?(ind.side==='DOWN'?'BUY DN':(ind.label||'BUY')):ind.label||'—';
+  if(x.mind._cls!==cls){x.mind._cls=cls;x.mind.className=cls;}
+  setT(x.mind,'t',lab);
+}
 function render(){
   const list=visibleRows(),box=$('mList'),narrow=window.innerWidth<900,lim=narrow&&!flt.more?12:9999,shown=list.slice(0,lim);
   const sig=shown.map(r=>r.id).join(',');
