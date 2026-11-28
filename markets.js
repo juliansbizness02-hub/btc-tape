@@ -3,7 +3,9 @@
 'use strict';
 const TL=window.TL,$=id=>document.getElementById(id);
 const GAMMA='https://gamma-api.polymarket.com',CLOB='https://clob.polymarket.com';
-const KALSHI_URL='https://raw.githubusercontent.com/juliansbizness02-hub/btc-tape/data/kalshi.json';
+// GitHub's contents API is CORS-open and cached ~60s (fresher than raw.githubusercontent.com, which caches ~5 min); raw is the fallback if the unauthenticated API rate limit is hit.
+const KALSHI_API='https://api.github.com/repos/juliansbizness02-hub/btc-tape/contents/kalshi.json?ref=data';
+const KALSHI_RAW='https://raw.githubusercontent.com/juliansbizness02-hub/btc-tape/data/kalshi.json';
 const PM_ASSETS=['btc','eth','sol','xrp','doge','bnb','hype','zec'];
 const NAMES={btc:'bitcoin',eth:'ethereum',sol:'solana',xrp:'xrp'};
 const HOURLY_ABOVE=['btc','eth'],DAILY_ABOVE=['btc','eth','sol','xrp'];
@@ -66,7 +68,7 @@ async function refreshAbove(){
 }
 /* ---- Kalshi (published JSON; Kalshi's API has no CORS) ---- */
 async function refreshKalshi(){
-  try{const d=await jj(KALSHI_URL+'?t='+Math.floor(Date.now()/60000),{cache:'no-store'});
+  try{let d;try{d=await jj(KALSHI_API,{headers:{Accept:'application/vnd.github.raw+json'}});}catch(e){d=await jj(KALSHI_RAW+'?t='+Math.floor(Date.now()/60000));}
     kAsof=d.asof;kOk=true;const keep=new Set();
     (d.markets||[]).forEach(k=>{if(k.ct<now()-30)return;const a=k.a.toLowerCase(),id='ka:'+k.t;keep.add(id);
       const up=k.k==='15m';const dp=k.strike<10?(k.strike<1?4:3):(k.strike<1000?2:0);
@@ -123,7 +125,7 @@ let busy={};
 function every(name,ms,fn){setInterval(async()=>{if(document.hidden||busy[name])return;busy[name]=true;try{await fn();render();}catch(e){}busy[name]=false;},ms);}
 async function first(){await Promise.all([refreshUpDown().then(refreshPrices),refreshAbove(),refreshKalshi()].map(p=>p.catch(()=>{})));render();}
 buildFilters();first();
-every('meta',6000,refreshUpDown);every('px',5000,refreshPrices);every('abv',20000,refreshAbove);every('kal',60000,refreshKalshi);
+every('meta',6000,refreshUpDown);every('px',5000,refreshPrices);every('abv',20000,refreshAbove);every('kal',120000,refreshKalshi);
 setInterval(()=>{if(!document.hidden)render();},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)first();});
 window.__markets={rows,flt};
