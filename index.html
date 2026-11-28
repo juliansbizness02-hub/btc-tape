@@ -3,71 +3,102 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0d13">
+<meta name="theme-color" content="#0d1117">
 <title>Tapeline · live crypto round tape (view-only)</title>
-<meta name="description" content="Tapeline: view-only live chart for 5-minute, 15-minute and 1-hour crypto up/down rounds. Public data only. No trading.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0d13'/%3E%3Cpath d='M5 21l6-7 5 4 6-9 5 5' stroke='%23f59e0b' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="Tapeline: view-only live chart, model-based signals and Polymarket + Kalshi crypto markets. Public data only. No trading.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Cpath d='M5 21l6-7 5 4 6-9 5 5' stroke='%2322c55e' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="banner" class="banner" role="status" aria-live="polite"></div>
 <div id="app">
-  <div class="brand"><span class="logo">▍▎▍</span><b>TAPELINE</b><span class="viewonly">VIEW ONLY</span><span id="live" class="live off">● connecting</span></div>
-  <nav id="tabs" class="tabs"></nav>
+  <header class="top">
+    <div class="brand"><span class="logo"></span><b>Tapeline</b><span class="tag">VIEW ONLY</span></div>
+    <div id="live" class="live off"><i></i><span id="liveT">connecting</span></div>
+  </header>
 
-  <section class="hero" id="hero">
-    <div class="hero-l">
-      <div id="delta" class="delta">—</div>
-      <div id="deltaSub" class="deltaSub">&nbsp;</div>
+  <main class="main">
+    <div class="colL">
+      <section class="card hero">
+        <div id="assets" class="chips"></div>
+        <div id="tfs" class="seg"></div>
+
+        <div class="heroTop">
+          <div>
+            <div id="hTitle" class="lbl">BTC · 5 MIN</div>
+            <div id="delta" class="delta">—</div>
+            <div id="deltaSub" class="sub">&nbsp;</div>
+          </div>
+          <div class="count">
+            <div id="count" class="cnum">--:--</div>
+            <div class="lbl">left in round</div>
+          </div>
+        </div>
+        <div class="progress"><i id="prog"></i></div>
+
+        <div class="heroBot">
+          <div class="gauge">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="gt" cx="50" cy="50" r="38"/><circle id="gArc" class="ga" cx="50" cy="50" r="38" transform="rotate(-90 50 50)"/></svg>
+            <div class="gc"><b id="gPct">—</b><span>UP</span></div>
+          </div>
+          <div class="kv">
+            <div><span>To beat</span><b id="sBeat">—</b></div>
+            <div><span>Now</span><b id="sNow">—</b></div>
+            <div><span>Exchanges</span><b id="sEx">—</b></div>
+            <div class="pills"><a id="pUp" class="pill up" target="_blank" rel="noopener">UP —</a><a id="pDn" class="pill dn" target="_blank" rel="noopener">DOWN —</a></div>
+          </div>
+        </div>
+        <div id="oSrc" class="srcline">…</div>
+      </section>
+
+      <section class="card chartcard">
+        <div class="chartbar">
+          <div id="views" class="seg sm"></div>
+          <div id="toggles" class="tg">
+            <button data-t="zones">Zones</button><button data-t="levels">Levels</button><button data-t="sigs">Signals</button><button data-t="candles">Candles</button><span id="rsi" class="rsi">RSI —</span>
+          </div>
+        </div>
+        <div class="chartwrap">
+          <div id="chart"></div>
+          <canvas id="overlay"></canvas>
+          <div id="chartMsg" class="chartMsg">loading chart…</div>
+        </div>
+      </section>
+
+      <section class="card signal">
+        <div class="sigHead"><div class="lbl">Model signal</div><button id="alertBtn" class="alertBtn" type="button">🔔 Alerts off</button></div>
+        <div class="sigTop">
+          <div id="sigCall" class="call wait">WAIT</div>
+          <div class="sigStats">
+            <div><span>Edge</span><b id="sigEdge">—</b></div>
+            <div><span>Confidence</span><b id="sigConf">—</b></div>
+          </div>
+        </div>
+        <div id="sigWhy" class="why">Waiting for data…</div>
+        <div class="press">
+          <div class="pressHead"><span>Buy / sell pressure · 30 s</span><b id="pLbl">—</b></div>
+          <div class="bar"><i id="pBuy"></i><i id="pSell"></i></div>
+        </div>
+        <div class="logHead"><b>Signal log</b><span id="logSum" class="muted">no signals yet</span></div>
+        <div id="log" class="log"></div>
+        <div class="disc">Signals are model-based estimates for information only, not financial advice. Tapeline never places orders.</div>
+      </section>
     </div>
-    <div class="hero-r">
-      <div id="count" class="count">--:--</div>
-      <div class="countLbl">left in round</div>
-    </div>
-  </section>
-  <section class="stats">
-    <div><span class="k">To beat</span> <b id="sBeat">—</b></div>
-    <div><span class="k">Now</span> <b id="sNow">—</b></div>
-    <div><span class="k">Exchanges</span> <b id="sEx">—</b></div>
-  </section>
-  <section class="odds"><span class="up">Up <b id="oUp">—</b></span> <span class="dot">·</span> <span class="down">Down <b id="oDown">—</b></span> <span id="oSrc" class="src">…</span></section>
 
-  <section class="toolbar">
-    <div id="views" class="views"></div>
-    <div id="toggles" class="toggles">
-      <button data-t="zones" class="on">Zones</button><button data-t="levels" class="on">Levels</button><button data-t="chart" class="on">Chart</button>
-    </div>
-  </section>
-
-  <section class="chartwrap">
-    <div id="chart"></div>
-    <canvas id="overlay"></canvas>
-    <div id="rsi" class="rsi">RSI —</div>
-    <div id="chartMsg" class="chartMsg">loading chart…</div>
-  </section>
-
-  <section class="card">
-    <div class="cardhead"><b id="cTitle">BTC 5 MIN</b><span id="cSub" class="muted">—</span></div>
-    <div class="progress"><i id="prog"></i></div>
-
-    <div class="pressHead"><b>Buy / sell pressure</b><span id="pLbl" class="plbl">—</span></div>
-    <div class="press"><i id="pBuy"></i><i id="pSell"></i><span id="pBuyT">—</span><span id="pSellT">—</span></div>
-    <div class="muted small" id="pSub">—</div>
-
-    <div class="spend">
-      <label for="spend">Spend</label>
-      <div class="spendbox"><span>$</span><input id="spend" inputmode="decimal" value="5"></div>
-    </div>
-    <div class="chips" id="chips"></div>
-    <div class="buys">
-      <a id="buyUp" class="buy up" target="_blank" rel="noopener">BUY ▲ UP</a>
-      <a id="buyDown" class="buy down" target="_blank" rel="noopener">BUY ▼ DOWN</a>
-    </div>
-    <div class="muted small center">Calculator only. Tapeline never places orders. Tap opens the market page on Polymarket.</div>
-  </section>
+    <aside class="colR">
+      <section class="card markets">
+        <div class="mHead"><b>Markets</b><span id="kAsof" class="muted"></span></div>
+        <div id="mAsset" class="chips sm"></div>
+        <div id="mSrc" class="seg sm"></div>
+        <div id="mList" class="mlist"><div class="empty">loading markets…</div></div>
+        <button id="mMore" class="more" type="button" hidden>Show all</button>
+      </section>
+    </aside>
+  </main>
 
   <footer>
-    <p>Tapeline is an independent, view-only dashboard. Not affiliated with Polymarket, Coinbase, Kraken or Kalshi. Not financial advice.</p>
-    <p>Prices: Coinbase + Kraken websockets. Odds: Polymarket public Gamma + CLOB (falls back to labeled model odds). Line to beat is the Coinbase price at round open; Polymarket settles on Chainlink, so it can differ by a few dollars. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p>
+    <p>Independent, view-only dashboard. Not affiliated with Polymarket, Kalshi, Coinbase or Kraken. Not financial advice.</p>
+    <p>Prices: Coinbase and Kraken websockets. Odds: Polymarket public Gamma + CLOB. Kalshi: public market data fetched on a schedule (shown with its "as of" time). Line to beat is the Coinbase price at round open; Polymarket settles on Chainlink, so it can differ by a few dollars. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p>
   </footer>
 </div>
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
