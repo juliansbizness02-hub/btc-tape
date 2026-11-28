@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d13">
+<title>Tapeline · live crypto round tape (view-only)</title>
+<meta name="description" content="Tapeline: view-only live chart for 5-minute, 15-minute and 1-hour crypto up/down rounds. Public data only. No trading.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0d13'/%3E%3Cpath d='M5 21l6-7 5 4 6-9 5 5' stroke='%23f59e0b' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div class="brand"><span class="logo">▍▎▍</span><b>TAPELINE</b><span class="viewonly">VIEW ONLY</span><span id="live" class="live off">● connecting</span></div>
+  <nav id="tabs" class="tabs"></nav>
+
+  <section class="hero" id="hero">
+    <div class="hero-l">
+      <div id="delta" class="delta">—</div>
+      <div id="deltaSub" class="deltaSub">&nbsp;</div>
+    </div>
+    <div class="hero-r">
+      <div id="count" class="count">--:--</div>
+      <div class="countLbl">left in round</div>
+    </div>
+  </section>
+  <section class="stats">
+    <div><span class="k">To beat</span> <b id="sBeat">—</b></div>
+    <div><span class="k">Now</span> <b id="sNow">—</b></div>
+    <div><span class="k">Exchanges</span> <b id="sEx">—</b></div>
+  </section>
+  <section class="odds"><span class="up">Up <b id="oUp">—</b></span> <span class="dot">·</span> <span class="down">Down <b id="oDown">—</b></span> <span id="oSrc" class="src">…</span></section>
+
+  <section class="toolbar">
+    <div id="views" class="views"></div>
+    <div id="toggles" class="toggles">
+      <button data-t="zones" class="on">Zones</button><button data-t="levels" class="on">Levels</button><button data-t="chart" class="on">Chart</button>
+    </div>
+  </section>
+
+  <section class="chartwrap">
+    <div id="chart"></div>
+    <canvas id="overlay"></canvas>
+    <div id="rsi" class="rsi">RSI —</div>
+    <div id="chartMsg" class="chartMsg">loading chart…</div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><b id="cTitle">BTC 5 MIN</b><span id="cSub" class="muted">—</span></div>
+    <div class="progress"><i id="prog"></i></div>
+
+    <div class="pressHead"><b>Buy / sell pressure</b><span id="pLbl" class="plbl">—</span></div>
+    <div class="press"><i id="pBuy"></i><i id="pSell"></i><span id="pBuyT">—</span><span id="pSellT">—</span></div>
+    <div class="muted small" id="pSub">—</div>
+
+    <div class="spend">
+      <label for="spend">Spend</label>
+      <div class="spendbox"><span>$</span><input id="spend" inputmode="decimal" value="5"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="buys">
+      <a id="buyUp" class="buy up" target="_blank" rel="noopener">BUY ▲ UP</a>
+      <a id="buyDown" class="buy down" target="_blank" rel="noopener">BUY ▼ DOWN</a>
+    </div>
+    <div class="muted small center">Calculator only. Tapeline never places orders. Tap opens the market page on Polymarket.</div>
+  </section>
+
+  <footer>
+    <p>Tapeline is an independent, view-only dashboard. Not affiliated with Polymarket, Coinbase, Kraken or Kalshi. Not financial advice.</p>
+    <p>Prices: Coinbase + Kraken websockets. Odds: Polymarket public Gamma + CLOB (falls back to labeled model odds). Line to beat is the Coinbase price at round open; Polymarket settles on Chainlink, so it can differ by a few dollars. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p>
+  </footer>
+</div>
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
