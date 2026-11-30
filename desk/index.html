@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0E17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Options Desk · Max · view-only</title>
+<meta name="description" content="View-only dashboard for Max's Robinhood $10 options auto-trader. Watchlist, positions and fills only. This page never places orders.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0E17'/%3E%3Cpath d='M6 22l5-8 5 4 5-10 5 6' stroke='%2322f0a0' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div class="brandTxt">
+        <b>Options Desk</b>
+        <span>Max · Robinhood options</span>
+      </div>
+      <span class="tag">VIEW ONLY</span>
+    </div>
+    <div class="headRight">
+      <div id="botPill" class="pill off" role="status"><i></i><span>MARKET CLOSED</span></div>
+      <div id="clock" class="clock">—</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <aside class="col left">
+      <section class="card watchCard">
+        <div class="cardHead">
+          <span>Watchlist</span>
+          <span id="wlMeta" class="muted">—</span>
+        </div>
+        <div id="watch" class="watch" role="list"></div>
+      </section>
+    </aside>
+
+    <main class="col mid">
+      <section class="card chartCard">
+        <div class="chartTop">
+          <div>
+            <div id="selSym" class="selSym">—</div>
+            <div id="selName" class="selName">Pick a ticker</div>
+          </div>
+          <div class="selPxBox">
+            <div id="selPx" class="selPx">—</div>
+            <div id="selChg" class="selChg">—</div>
+          </div>
+        </div>
+        <div class="chartwrap">
+          <div id="chart"></div>
+          <div id="chartMsg" class="chartMsg">loading…</div>
+        </div>
+        <div id="selNote" class="selNote"></div>
+      </section>
+
+      <section class="card orderCard" id="orderCard">
+        <div class="cardHead">
+          <span>Working order</span>
+          <span class="muted">display only · no trading</span>
+        </div>
+        <div id="orderBody" class="orderBody"></div>
+        <div class="sides" aria-hidden="true">
+          <div id="buyBox" class="side buy"><span>BUY</span></div>
+          <div id="sellBox" class="side sell"><span>SELL</span></div>
+        </div>
+        <div id="cursors" class="cursors" aria-hidden="true"></div>
+      </section>
+    </main>
+
+    <aside class="col right">
+      <section class="card balCard">
+        <div class="balHero">
+          <div>
+            <span class="lbl">Equity</span>
+            <b id="equity">—</b>
+          </div>
+          <div id="dayPnl" class="dayPnl">
+            <span class="lbl">Today</span>
+            <b id="dayPnlV">$0.00</b>
+          </div>
+        </div>
+        <div class="balGrid">
+          <div><span>Buying power</span><b id="bp">—</b></div>
+          <div><span>Cap / trade</span><b id="cap">$10</b></div>
+          <div><span>Trades</span><b id="trades">0</b></div>
+          <div><span>W / L</span><b id="wl">0 / 0</b></div>
+        </div>
+      </section>
+
+      <section class="card tabCard">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab on" data-tab="trade" role="tab" aria-selected="true">Trade</button>
+          <button type="button" class="tab" data-tab="history" role="tab" aria-selected="false">History</button>
+          <button type="button" class="tab" data-tab="bot" role="tab" aria-selected="false">Bot</button>
+        </div>
+        <div id="tabBody" class="tabBody"></div>
+      </section>
+
+      <section class="card rolesCard">
+        <div class="cardHead"><span>Bot activity</span></div>
+        <div id="roles" class="roles"></div>
+      </section>
+
+      <section class="card feedCard">
+        <div class="cardHead"><span>Live tape</span></div>
+        <div id="feed" class="feed"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    <p>Independent, view-only dashboard for Max's $10 Robinhood options auto-trader. This page cannot place orders, connect a wallet, or send anything to Robinhood. Not financial advice. Not affiliated with Robinhood.</p>
+    <p id="footMeta">Quotes: Yahoo Finance public chart API. Ledger: Max's sanitized state on this computer. <a href="../">Tapeline</a></p>
+  </footer>
+</div>
+<script src="../vendor/lightweight-charts.standalone.production.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

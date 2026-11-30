@@ -18,3 +18,8 @@ BUY only when edge ≥ 5¢, the last-minute move and 30s order flow agree, sprea
 ## Kalshi data
 `scripts/fetch_kalshi.py` reads only public Kalshi endpoints (no auth). `scripts/push_kalshi_data.sh [seconds]` publishes the result to the `data` branch as a single force-pushed commit; the page reads `raw.githubusercontent.com/<repo>/data/kalshi.json` (CORS `*`).
 `scripts/kalshi-workflow.yml` is a GitHub Actions version (cron every 5 min). Move it to `.github/workflows/kalshi.yml` once a token with the `workflow` scope is available.
+
+
+## Options Desk
+View-only dashboard for Max's Robinhood $10 options auto-trader: [Options Desk](https://juliansbizness02-hub.github.io/btc-tape/desk/).
+`scripts/fetch_options_desk.py` builds a sanitized `options-desk.json` (Yahoo public quotes + `/workspace/options` ledger, no account numbers or order IDs). `scripts/push_options_desk.sh` publishes it to the `data` branch without touching `kalshi.json`. The page cannot place orders.
